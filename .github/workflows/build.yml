@@ -1,0 +1,48 @@
+name: Build and Release
+on:
+    push:
+        tags:
+            - "v*"
+permissions:
+    contents: write
+jobs:
+    build-and-release:
+        runs-on: windows-latest
+        steps:
+            - name: Checkout Code
+              uses: actions/checkout@v4
+            - name: Setup MSBuild
+              uses: microsoft/setup-msbuild@v2
+            - name: Get Version from Tag
+              id: get_version
+              shell: bash
+              run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+            - name: Download Latest Greenshot 1.3.x Dependencies
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              shell: pwsh
+              run: |
+                  New-Item -ItemType Directory -Force -Path "lib"
+                  $latestRelease = gh api repos/greenshot/greenshot/releases/latest | ConvertFrom-Json
+                  $asset = $latestRelease.assets | Where-Object { $_.name -match "PORTABLE|NO-INSTALLER" -and $_.name -match ".zip$" } | Select-Object -First 1
+                  Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "greenshot.zip"
+                  Expand-Archive -Path "greenshot.zip" -DestinationPath "greenshot_extracted" -Force
+                  Copy-Item -Path "greenshot_extracted\*.dll" -Destination "lib\" -Force
+            - name: Build Project
+              run: msbuild GreenshotDiscordPlugin.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:PluginVersion=${{ steps.get_version.outputs.VERSION }} /p:PluginAssemblyVersion=${{ steps.get_version.outputs.VERSION }}.0
+            - name: Prepare Release Package
+              shell: pwsh
+              run: |
+                  $ver = "v${{ steps.get_version.outputs.VERSION }}"
+                  $stageDir = "Discord"
+                  New-Item -ItemType Directory -Path $stageDir
+                  Copy-Item "bin/Release/Greenshot.Plugin.Discord.dll" -Destination "$stageDir/"
+                  $gsp = Get-Content "GreenshotDiscordPlugin.gsp" -Raw
+                  $gsp = $gsp -replace "<version>.*?</version>", "<version>${{ steps.get_version.outputs.VERSION }}</version>"
+                  Set-Content -Path "$stageDir/GreenshotDiscordPlugin.gsp" -Value $gsp -Encoding UTF8
+                  Compress-Archive -Path "$stageDir" -DestinationPath "GreenshotDiscordPlugin-$ver.zip"
+            - name: Create GitHub Release
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: GreenshotDiscordPlugin-v*.zip
+                  generate_release_notes: true

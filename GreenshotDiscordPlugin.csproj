@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props"
+        Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+
+    <PropertyGroup>
+        <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+        <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+        <ProjectGuid>{C33AEA6F-BFF2-490C-8675-4D9FBA61F52A}</ProjectGuid>
+        <OutputType>Library</OutputType>
+        <RootNamespace>GreenshotDiscordPlugin</RootNamespace>
+        <AssemblyName>Greenshot.Plugin.Discord</AssemblyName>
+        <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+        <FileAlignment>512</FileAlignment>
+        <PluginVersion Condition="'$(PluginVersion)' == ''">0.0.0</PluginVersion>
+        <PluginAssemblyVersion Condition="'$(PluginAssemblyVersion)' == ''">$(PluginVersion).0</PluginAssemblyVersion>
+        <GeneratedVersionInfoFile>obj\$(Configuration)\GeneratedVersionInfo.cs</GeneratedVersionInfoFile>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+        <DebugType>none</DebugType>
+        <Optimize>true</Optimize>
+        <OutputPath>bin\Release\</OutputPath>
+        <DefineConstants>TRACE</DefineConstants>
+        <ErrorReport>prompt</ErrorReport>
+        <WarningLevel>4</WarningLevel>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Reference Include="System" />
+        <Reference Include="System.Drawing" />
+        <Reference Include="System.Windows.Forms" />
+
+        <Reference Include="System.ComponentModel.Composition" />
+
+        <Reference Include="Greenshot.Base">
+            <HintPath>lib\Greenshot.Base.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="DiscordPlugin.cs" />
+        <Compile Include="Properties\Resources.Designer.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>Resources.resx</DependentUpon>
+        </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Properties\Resources.resx">
+            <Generator>ResXFileCodeGenerator</Generator>
+            <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+        </EmbeddedResource>
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="Resources\discord_logo.png" />
+    </ItemGroup>
+
+    <Target Name="GenerateVersionInfo" BeforeTargets="CoreCompile">
+        <ItemGroup>
+            <AssemblyAttribute Include="System.Reflection.AssemblyVersionAttribute">
+                <_Parameter1>$(PluginAssemblyVersion)</_Parameter1>
+            </AssemblyAttribute>
+            <AssemblyAttribute Include="System.Reflection.AssemblyFileVersionAttribute">
+                <_Parameter1>$(PluginAssemblyVersion)</_Parameter1>
+            </AssemblyAttribute>
+            <AssemblyAttribute Include="System.Reflection.AssemblyInformationalVersionAttribute">
+                <_Parameter1>$(PluginVersion)</_Parameter1>
+            </AssemblyAttribute>
+        </ItemGroup>
+
+        <WriteCodeFragment Language="C#" OutputFile="$(GeneratedVersionInfoFile)" AssemblyAttributes="@(AssemblyAttribute)" />
+
+        <ItemGroup>
+            <Compile Include="$(GeneratedVersionInfoFile)" />
+        </ItemGroup>
+    </Target>
+
+    <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
